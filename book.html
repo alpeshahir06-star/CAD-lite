@@ -1,0 +1,1539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CivilCAD Lite — Interactive Learning Book</title>
+<style>
+  :root {
+    --navy: #0f2942;
+    --blue: #0070f3;
+    --blue-soft: #eef6ff;
+    --orange: #ff6b00;
+    --orange-soft: #fff4ec;
+    --green: #16a34a;
+    --green-soft: #ecfdf3;
+    --red: #dc2626;
+    --bg: #f3f6fa;
+    --surface: #ffffff;
+    --border: #d5e2f0;
+    --text: #182230;
+    --muted: #52647a;
+    --radius: 12px;
+    --shadow: 0 8px 28px rgba(15, 41, 66, 0.08);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--blue); }
+
+  /* Top Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--navy);
+    color: #fff;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #0070f3, #16a34a);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 14px;
+    flex: 0 0 auto;
+  }
+  .brand-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-text strong { display: block; font-size: 14px; line-height: 1.2; }
+  .brand-text span { font-size: 11px; color: #b9cde3; }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+  }
+  .menu-btn {
+    display: none;
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .prog-pill {
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.14);
+    padding: 4px 10px;
+    border-radius: 99px;
+    white-space: nowrap;
+  }
+
+  /* Progress rail */
+  .progress-rail {
+    height: 4px;
+    background: #d9e4f0;
+    width: 100%;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue), var(--green));
+    width: 12.5%;
+    transition: width 0.25s ease;
+  }
+
+  /* Layout */
+  .shell {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  /* Sidebar TOC */
+  .toc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    position: sticky;
+    top: 72px;
+    box-shadow: var(--shadow);
+  }
+  .toc-title {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 0 0 8px 6px;
+  }
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .toc-btn {
+    width: 100%;
+    text-align: left;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12.5px;
+    font-weight: 500;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .toc-btn:hover { background: #f0f5fb; }
+  .toc-btn.active {
+    background: var(--blue-soft);
+    border-color: #b7d6fb;
+    color: #0b4da2;
+    font-weight: 700;
+  }
+  .toc-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: #e8eef6;
+    color: #3d516b;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex: 0 0 auto;
+  }
+  .toc-btn.active .toc-num {
+    background: var(--blue);
+    color: #fff;
+  }
+  .toc-btn.done .toc-num {
+    background: var(--green);
+    color: #fff;
+  }
+
+  /* Main Book Card */
+  .book-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .chapter {
+    display: none;
+    padding: 24px 26px 18px;
+  }
+  .chapter.active {
+    display: block;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .chap-kicker {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--blue);
+    background: var(--blue-soft);
+    padding: 3px 9px;
+    border-radius: 99px;
+    margin-bottom: 8px;
+  }
+  .chapter h1, .chapter h2 {
+    margin: 0 0 10px;
+    color: var(--navy);
+    line-height: 1.25;
+  }
+  .chapter h1 { font-size: 26px; }
+  .chapter h2 { font-size: 22px; }
+  .lead {
+    color: var(--muted);
+    font-size: 14.5px;
+    margin: 0 0 16px;
+  }
+  .chapter h3 {
+    font-size: 14.5px;
+    color: var(--navy);
+    margin: 18px 0 8px;
+  }
+  .chapter p { margin: 0 0 12px; font-size: 14px; }
+
+  /* Reusable UI blocks */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 12px 0;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .mini-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    background: #fbfdff;
+  }
+  .mini-card strong { display: block; font-size: 13px; color: var(--navy); margin-bottom: 4px; }
+  .mini-card span, .mini-card p { font-size: 12.5px; color: var(--muted); margin: 0; }
+
+  .callout {
+    border-left: 4px solid var(--blue);
+    background: var(--blue-soft);
+    padding: 11px 14px;
+    border-radius: 0 8px 8px 0;
+    font-size: 13px;
+    margin: 14px 0;
+  }
+  .callout.warn {
+    border-left-color: var(--orange);
+    background: var(--orange-soft);
+  }
+  .callout.ok {
+    border-left-color: var(--green);
+    background: var(--green-soft);
+  }
+
+  /* Interactive Sandbox Box */
+  .lab {
+    border: 1px solid #c6daef;
+    background: #f7fbff;
+    border-radius: 10px;
+    padding: 14px;
+    margin: 14px 0;
+  }
+  .lab-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .lab-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--navy);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .lab-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, transform 0.08s;
+  }
+  .btn:hover { background: #edf4fc; border-color: #a9c7ea; }
+  .btn:active { transform: scale(0.98); }
+  .btn.primary {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+  .btn.primary:hover { background: #005cd1; }
+  .btn.active-mode {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+  }
+  .btn.danger {
+    color: var(--red);
+    border-color: #f3c1c1;
+    background: #fff6f6;
+  }
+  .btn.danger:hover { background: #ffeaea; }
+  .btn.amber {
+    color: #9a3412;
+    border-color: #f5b067;
+    background: #fff7ed;
+  }
+
+  .svg-stage {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  /* Checklist */
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 6px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .check-item input { margin-top: 3px; accent-color: var(--green); }
+  .check-item.checked { background: var(--green-soft); border-color: #a7e3be; }
+
+  /* Layer Demo rows */
+  .layer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    margin-bottom: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .layer-left { display: flex; align-items: center; gap: 8px; }
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    border: 1px solid rgba(0,0,0,0.2);
+    flex: 0 0 auto;
+  }
+
+  /* Flow Diagram */
+  .flow-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    margin: 14px 0;
+  }
+  .flow-step {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 8px;
+    text-align: center;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .flow-step:hover { border-color: var(--blue); background: var(--blue-soft); }
+  .flow-step .n {
+    width: 24px; height: 24px; margin: 0 auto 5px;
+    border-radius: 99px; background: var(--navy); color: #fff;
+    font-size: 11px; font-weight: 800; display: grid; place-items: center;
+  }
+  .flow-step strong { display: block; font-size: 12px; color: var(--navy); }
+  .flow-step small { font-size: 10.5px; color: var(--muted); }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    margin: 10px 0;
+  }
+  th, td {
+    text-align: left;
+    padding: 7px 9px;
+    border-bottom: 1px solid #e2eaf3;
+  }
+  th {
+    background: #f2f6fb;
+    color: var(--navy);
+    font-weight: 700;
+  }
+  kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    color: #0f172a;
+  }
+
+  /* Quiz */
+  .quiz-q {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: #fff;
+  }
+  .quiz-q p { margin: 0 0 8px; font-weight: 600; font-size: 13px; color: var(--navy); }
+  .quiz-opts { display: flex; flex-direction: column; gap: 5px; }
+  .quiz-opt {
+    text-align: left;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: #fbfdff;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .quiz-opt:hover { background: #eef5fc; }
+  .quiz-opt.correct { background: var(--green-soft); border-color: var(--green); color: #14532d; font-weight: 600; }
+  .quiz-opt.wrong { background: #fef2f2; border-color: var(--red); color: #7f1d1d; }
+  .quiz-msg { font-size: 12px; margin-top: 6px; color: var(--muted); }
+
+  /* Code box */
+  .code-box {
+    position: relative;
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 9px;
+    padding: 12px 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    overflow-x: auto;
+    white-space: pre;
+    line-height: 1.45;
+  }
+
+  /* Input fields */
+  .calc-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: flex-end;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 120px;
+    flex: 1 1 130px;
+  }
+  .field label { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .field input, .field select {
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    background: #fff;
+  }
+  .result-pill {
+    background: var(--navy);
+    color: #fff;
+    padding: 7px 12px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  /* Bottom Navigation */
+  .book-nav {
+    border-top: 1px solid var(--border);
+    padding: 12px 20px;
+    background: #f8fbff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .page-indicator { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: var(--navy);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s, transform 0.18s;
+    z-index: 60;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+
+  .toggle-bar { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 10px; }
+  .tog-btn {
+    border:1px solid #cbd5e1; background:#fff; color:#334155;
+    padding:5px 10px; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer;
+  }
+  .tog-btn.on { background:#e6f2ff; border-color:#0070f3; color:#0b4da2; }
+  .mini-game-q { font-size:13px; font-weight:700; color:var(--navy); margin-bottom:8px; }
+  .oops-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:10px 0; }
+  .oops-card { border:1px solid #e2eaf3; border-radius:8px; padding:9px 11px; background:#fbfdff; font-size:12px; }
+  .oops-card strong { color:#9a3412; display:block; margin-bottom:2px; }
+  @media (max-width: 820px) { .oops-grid { grid-template-columns:1fr; } }
+
+  /* Responsive for Blogger iframe & Mobile */
+  @media (max-width: 820px) {
+    .shell { grid-template-columns: 1fr; padding: 10px; }
+    .menu-btn { display: inline-block; }
+    .toc {
+      display: none;
+      position: static;
+    }
+    .toc.open { display: block; }
+    .chapter { padding: 18px 16px 14px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .flow-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-badge">CC</div>
+    <div class="brand-text">
+      <strong>CivilCAD Lite — Interactive Learning Book</strong>
+      <span>Canal Index Map &amp; GRAB Studio Guide</span>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span class="prog-pill" id="badgePill" title="Explore chapters &amp; try labs to unlock badges!">⭐ 0 / 5 Badges</span>
+    <span class="prog-pill" id="topProgPill">Chapter 1 / 9</span>
+    <button type="button" class="menu-btn" id="menuToggleBtn">☰ Chapters</button>
+  </div>
+</header>
+<div class="progress-rail"><div class="progress-fill" id="progressFill"></div></div>
+
+<div class="shell">
+  <aside class="toc" id="tocPanel" aria-label="Chapters">
+    <p class="toc-title">Table of Contents</p>
+    <ul class="toc-list" id="tocList"></ul>
+  </aside>
+
+  <main class="book-card">
+    <!-- CHAPTER 1 -->
+    <section class="chapter active" data-title="Welcome & Quick Start">
+      <span class="chap-kicker">Chapter 1 · Overview</span>
+      <h1>Welcome to CivilCAD Lite</h1>
+      <p class="lead">An interactive handbook for drawing canal index maps, managing QGIS-style layers, fixing sharp-bend offsets, editing overlapping polygons, and printing clean legends — all inside your browser.</p>
+
+      <p><strong>CivilCAD Lite</strong> is built as a single self-contained HTML file. Every calculation runs locally on the user's device, so uploaded canal alignments, KML/DXF files, and project drawings never leave the browser.</p>
+
+      <h3>Click any stage to jump straight to that chapter</h3>
+      <div class="flow-row">
+        <div class="flow-step" data-jump="1"><div class="n">1</div><strong>Draw &amp; Scale</strong><small>Lines, snaps &amp; Fix scale</small></div>
+        <div class="flow-step" data-jump="2"><div class="n">2</div><strong>CAD Layers</strong><small>Drag order &amp; lock</small></div>
+        <div class="flow-step" data-jump="3"><div class="n">3</div><strong>Clean Offsets</strong><small>Loop-free bends</small></div>
+        <div class="flow-step" data-jump="4"><div class="n">4</div><strong>Polygon Edit</strong><small>Merge, split &amp; trim</small></div>
+        <div class="flow-step" data-jump="5"><div class="n">5</div><strong>Chainage &amp; Plot</strong><small>Labels &amp; legend</small></div>
+      </div>
+
+      <h3>Quick-Start Checklist (saved in your browser)</h3>
+      <div id="starterChecklist">
+        <label class="check-item"><input type="checkbox" data-chk="c1"><span>Open <strong>CivilCAD Lite</strong> and verify <strong>Fix scale</strong> matches your drawing (e.g., 1:1000).</span></label>
+        <label class="check-item"><input type="checkbox" data-chk="c2"><span>Organize canal centerlines, embankments, and fills into separate <strong>CAD layers</strong>.</span></label>
+        <label class="check-item"><input type="checkbox" data-chk="c3"><span>Use <strong>Offset line</strong> to generate parallel canal boundaries without sharp-bend loops.</span></label>
+        <label class="check-item"><input type="checkbox" data-chk="c4"><span>Preview and resolve any overlapping fills with <strong>Polygon edit (QGIS)</strong>.</span></label>
+        <label class="check-item"><input type="checkbox" data-chk="c5"><span>Configure <strong>Chainage Map</strong> label mode, sync your <strong>Colour index legend</strong>, and export PDF.</span></label>
+      </div>
+      <div class="callout ok" id="checklistStatus">0 of 5 quick-start steps checked off.</div>
+
+      <div class="lab">
+        <div class="lab-head">
+          <span class="lab-title">Tiny Toggles Playground · Click Any Button to Learn It</span>
+        </div>
+        <div class="toggle-bar" id="miniToggleBar">
+          <button type="button" class="tog-btn on" data-tog="grid">Grid: On</button>
+          <button type="button" class="tog-btn" data-tog="snap">Snap: Off</button>
+          <button type="button" class="tog-btn" data-tog="keep">Keep tool: Off</button>
+          <button type="button" class="tog-btn" data-tog="lwt">LWT: Off</button>
+          <button type="button" class="tog-btn" data-tog="fit">Fit drawing</button>
+          <button type="button" class="tog-btn" data-tog="undo">↶ Undo</button>
+        </div>
+        <p id="miniTogDesc" style="font-size:12.5px;color:#0b4da2;margin:0 0 8px;font-weight:600">Grid: On — Shows faint background drafting squares so lines stay aligned while drawing.</p>
+        <svg id="miniTogSvg" class="svg-stage" viewBox="0 0 420 110" aria-label="Tiny toggles live preview"></svg>
+      </div>
+    </section>
+
+    <!-- CHAPTER 2 -->
+    <section class="chapter" data-title="Drawing, Snapping & Scale">
+      <span class="chap-kicker">Chapter 2 · Core CAD Tools</span>
+      <h2>Drawing, Snapping &amp; Scale Calibration</h2>
+      <p class="lead">Every canal map starts with accurate geometry and a verified ground-to-drawing scale.</p>
+
+      <div class="grid-3">
+        <div class="mini-card"><strong>Draw &amp; Shape</strong><p><code>Line</code>, <code>Path line</code>, <code>Smooth curve</code>, <code>Circular arc</code>, <code>Freehand</code>, and <code>Fill area</code>.</p></div>
+        <div class="mini-card"><strong>Connect &amp; Cut</strong><p><code>Bridge ends</code>, drag orange line endpoints to snap &amp; join, <code>Cut line (C)</code>, and <code>Split 0.5m</code>.</p></div>
+        <div class="mini-card"><strong>Measure &amp; Clean</strong><p><code>Dimension</code>, <code>Fix scale</code>, <code>Insert text</code>, <code>Erase line (E)</code>, and <code>Multi select</code>.</p></div>
+      </div>
+
+      <div class="lab">
+        <div class="lab-head">
+          <span class="lab-title">Interactive Lab · Scale &amp; Paper Length Calculator</span>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px">Check how long a real canal reach prints on paper at any map scale (1:N).</p>
+        <div class="calc-row">
+          <div class="field">
+            <label for="calcGroundM">Ground Distance (metres)</label>
+            <input id="calcGroundM" type="number" min="0.1" step="1" value="60.43">
+          </div>
+          <div class="field">
+            <label for="calcScaleDen">Map Scale (1 : N)</label>
+            <input id="calcScaleDen" type="number" min="10" step="50" value="1000">
+          </div>
+          <div class="field">
+            <label for="calcPaperUnit">Result</label>
+            <div class="result-pill" id="calcResult">60.43 mm on paper</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Tip:</strong> In <strong>Select &amp; drag ends</strong> mode, grabbing a line's orange endpoint snaps it onto any nearby endpoint and automatically joins them into one continuous polyline.
+      </div>
+
+      <h3>Everyday Mouse Moves (The Smallest Things That Save Time)</h3>
+      <div class="grid-3">
+        <div class="mini-card"><strong>Right-Click</strong><p>Cancels any active draw and jumps straight back to <code>Select</code>.</p></div>
+        <div class="mini-card"><strong>Scroll Wheel</strong><p>Zooms smoothly right toward wherever your cursor is pointing.</p></div>
+        <div class="mini-card"><strong>Shift + Click / Offset</strong><p>Multi-selects objects, or sets dynamic offset distance by cursor.</p></div>
+      </div>
+
+      <div class="lab">
+        <div class="lab-head">
+          <span class="lab-title">Mini-Game · Tap the Right Button for Each Goal!</span>
+          <span id="mgScore" style="font-size:11px;font-weight:700;color:var(--green)">0 / 4 solved</span>
+        </div>
+        <div class="mini-game-q" id="mgPrompt">Loading...</div>
+        <div class="lab-controls" id="mgBtns">
+          <button type="button" class="btn" data-mg="fit">Fit drawing</button>
+          <button type="button" class="btn" data-mg="snap">Snap: On</button>
+          <button type="button" class="btn" data-mg="cut">Cut line (C)</button>
+          <button type="button" class="btn" data-mg="keep">Keep tool: On</button>
+        </div>
+        <p id="mgMsg" style="font-size:12px;color:var(--muted);margin:0">Pick the button that solves the situation above.</p>
+      </div>
+    </section>
+
+    <!-- CHAPTER 3 -->
+    <section class="chapter" data-title="QGIS-Style CAD Layers">
+      <span class="chap-kicker">Chapter 3 · Layer Manager</span>
+      <h2>QGIS-Style CAD Layers &amp; Stacking</h2>
+      <p class="lead">Control drawing order, colours, opacity, visibility, and locking from one place — just like QGIS.</p>
+
+      <p>In CivilCAD Lite's <strong>CAD layers</strong> sidebar, dragging the <strong>⠿</strong> handle moves a layer up or down. The <strong>top row always renders in front</strong>, both on screen and in exported vector PDFs. Double-click any layer name to rename it inline, or click <strong>⚙ Manage all</strong> to open the full <strong>Layer Manager &amp; Properties</strong> modal.</p>
+
+      <div class="lab">
+        <div class="lab-head">
+          <span class="lab-title">Interactive Lab · Reorder Layers (Top = Front)</span>
+          <button type="button" class="btn" id="resetLayersBtn">Reset order</button>
+        </div>
+        <div class="grid-2" style="align-items:center">
+          <div id="demoLayerList"></div>
+          <svg id="demoLayerSvg" class="svg-stage" viewBox="0 0 320 200" aria-label="Layer stack preview"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 4 -->
+    <section class="chapter" data-title="Loop-Free Sharp-Bend Offsets">
+      <span class="chap-kicker">Chapter 4 · Geometry Engine</span>
+      <h2>Loop-Free Parallel Offsets at Sharp Bends</h2>
+      <p class="lead">Why large offsets used to twist into bowties — and how the updated CAD offset engine keeps them clean.</p>
+
+      <p>At a small offset (like 5 m), naive miter math matches every corner nicely. But once the offset distance becomes larger than the bend's short inner segments (like <strong>60.43 m</strong> along a winding canal), adjacent offset segments cross past each other and create a self-intersecting swallowtail loop.</p>
+      <p>CivilCAD Lite's updated engine splits the raw offset curve at self-intersections, prunes any segment closer than the target distance to the reference line, rounds sharp outer bends, and runs a final shortcut pass — plus bbox fast-rejection so Microsoft Edge stays smooth and memory-safe.</p>
+
+      <div class="lab">
+        <div class="lab-head">
+          <span class="lab-title">Interactive Lab · Compare Naive vs. Loop-Free Offset</span>
+        </div>
+        <div class="lab-controls">
+          <button type="button" class="btn active-mode" id="offModeFixed">CivilCAD Loop-Free</button>
+          <button type="button" class="btn" id="offModeNaive">Naive Miter (Shows Bug)</button>
+          <label style="font-size:12px;font-weight:700;margin-left:auto">
+            Offset: <span id="offDistLabel">60</span> m
+            <input id="offDistSlider" type="range" min="10" max="80" step="2" value="60" style="vertical-align:middle;width:120px">
+          </label>
+        </div>
+        <svg id="demoOffsetSvg" class="svg-stage" viewBox="0 0 420 230" aria-label="Offset bend comparison"></svg>
+      </div>
+    </section>
+
+    <!-- CHAPTER 5 -->
+    <section class="chapter" data-title="Polygon Edit & Overlaps">
+      <span class="chap-kicker">Chapter 5 · QGIS Polygon Tools</span>
+      <h2>Polygon Vertex Editing &amp; Overlap Boolean Tools</h2>
+      <p class="lead">Fix overlapping red and green canal strip polygons using vertex handles, live intersection hatching, and one-click boolean edits.</p>
+
+      <div class="grid-2">
+        <div class="mini-card"><strong>Single Polygon Editing</strong><p>Click a polygon in Select mode: drag <strong>orange corners</strong> to reshape, click <strong>green +</strong> midpoints to insert corners, or <strong>double-click a corner</strong> to delete it (min 3 corners).</p></div>
+        <div class="mini-card"><strong>Multi-Polygon Overlaps</strong><p>Shift+click 2+ overlapping polygons to show the live hatched orange intersection preview, then run any boolean action below (all support <code>Ctrl+Z</code> Undo).</p></div>
+      </div>
+
+      <div class="lab">
+        <div class="lab-head">
+          <span class="lab-title">Interactive Lab · Try QGIS Boolean Operations</span>
+          <span id="demoOvCount" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#ffedd5;color:#9a3412">1 overlap preview</span>
+        </div>
+        <div class="lab-controls">
+          <button type="button" class="btn amber" id="pbPreviewBtn">Preview overlap: On</button>
+          <button type="button" class="btn" id="pbMergeBtn">Merge (Union)</button>
+          <button type="button" class="btn" id="pbSplitBtn">Split at overlap</button>
+          <button type="button" class="btn" id="pbTrimBtn">Trim bottom</button>
+          <button type="button" class="btn" id="pbKeepBtn">Keep overlap only</button>
+          <button type="button" class="btn danger" id="pbDelOvBtn">Delete overlap</button>
+          <button type="button" class="btn primary" id="pbResetBtn">Reset</button>
+        </div>
+        <svg id="demoPolySvg" class="svg-stage" viewBox="0 0 420 210" aria-label="Polygon overlap sandbox"></svg>
+        <p id="pbCaption" style="font-size:12px;color:var(--muted);margin:8px 0 0">Original state: Red polygon and Green polygon overlap at the canal bend (orange hatch).</p>
+      </div>
+    </section>
+
+    <!-- CHAPTER 6 -->
+    <section class="chapter" data-title="Chainage Label Modes">
+      <span class="chap-kicker">Chapter 6 · Canal Labelling</span>
+      <h2>Chainage Labelling Modes (Avoiding Overlap)</h2>
+      <p class="lead">Choose the best label layout for tight canal reaches while keeping both classic and smart leader styles.</p>
+
+      <p>Inside the <strong>Chainage Map</strong> modal, you can pick from five placement modes — keeping the previous classic fixed tick style alongside automatic overlap-free layouts — and toggle text orientation between <code>Aligned to tick</code> and <code>Horizontal</code>.</p>
+
+      <div class="lab">
+        <div class="lab-head">
+          <span class="lab-title">Interactive Lab · Switch Chainage Label Modes</span>
+        </div>
+        <div class="lab-controls" id="chModeBtns">
+          <button type="button" class="btn active-mode" data-chmode="avoid">Smart avoid overlap (leaders)</button>
+          <button type="button" class="btn" data-chmode="standard">Classic fixed tick</button>
+          <button type="button" class="btn" data-chmode="stagger">2-Row stagger</button>
+          <button type="button" class="btn" data-chmode="bothSides">Both sides</button>
+          <button type="button" class="btn" data-chmode="along">Parallel along canal</button>
+        </div>
+        <svg id="demoChainageSvg" class="svg-stage" viewBox="0 0 460 190" aria-label="Chainage label mode preview"></svg>
+      </div>
+    </section>
+
+    <!-- CHAPTER 7 -->
+    <section class="chapter" data-title="Legends, Plotting & Quiz">
+      <span class="chap-kicker">Chapter 7 · Output & Review</span>
+      <h2>Colour Index Legend &amp; Plot Arrangement</h2>
+      <p class="lead">Edit every fill colour box from one place, arrange exactly what appears in your printed legend, and test your knowledge.</p>
+
+      <div class="grid-2">
+        <div class="mini-card">
+          <strong>Colour Index Legend Editor</strong>
+          <p>Recolour an entire fill group from its inline swatch, double-click to rename, click to select matching polygons, or click <strong>Sync to Plot Legend</strong> inside the editor modal.</p>
+        </div>
+        <div class="mini-card">
+          <strong>Print / PDF Plot Legend</strong>
+          <p>Choose which items to include while plotting, edit labels/colours/symbols (<code>fill</code>, <code>line</code>, <code>dashed</code>, <code>dotted</code>), reorder with ▲/▼, and pin the legend to <code>br / bl / tr / tl</code>.</p>
+        </div>
+      </div>
+
+      <h3>Quick Knowledge Check</h3>
+      <div class="quiz-q" data-ans="1">
+        <p>1. In the CAD layers sidebar, which layer renders in front on top of all others?</p>
+        <div class="quiz-opts">
+          <button type="button" class="quiz-opt" data-idx="0">The bottom row</button>
+          <button type="button" class="quiz-opt" data-idx="1">The top row</button>
+          <button type="button" class="quiz-opt" data-idx="2">Whichever layer is locked</button>
+        </div>
+        <div class="quiz-msg"></div>
+      </div>
+
+      <div class="quiz-q" data-ans="2">
+        <p>2. Which Polygon edit (QGIS) button keeps the top polygon intact and removes the covered part of the bottom polygon?</p>
+        <div class="quiz-opts">
+          <button type="button" class="quiz-opt" data-idx="0">Merge (Union)</button>
+          <button type="button" class="quiz-opt" data-idx="1">Keep overlap only</button>
+          <button type="button" class="quiz-opt" data-idx="2">Trim bottom</button>
+        </div>
+        <div class="quiz-msg"></div>
+      </div>
+
+      <div class="quiz-q" data-ans="0">
+        <p>3. Which Chainage Map mode draws thin leader lines to keep crowded station numbers readable?</p>
+        <div class="quiz-opts">
+          <button type="button" class="quiz-opt" data-idx="0">Smart avoid overlap (leaders)</button>
+          <button type="button" class="quiz-opt" data-idx="1">Classic fixed tick (previous)</button>
+          <button type="button" class="quiz-opt" data-idx="2">Horizontal</button>
+        </div>
+        <div class="quiz-msg"></div>
+      </div>
+      <div class="callout ok" id="quizScoreBox">Answer all 3 questions to check your score.</div>
+    </section>
+
+    <!-- CHAPTER 8: GRAB STUDIO & FILE FORMATS -->
+    <section class="chapter" data-title="GRAB Studio & File Formats">
+      <span class="chap-kicker">Chapter 8 · Tracing &amp; Sharing</span>
+      <h2>GRAB Studio, Save Files &amp; Exports</h2>
+      <p class="lead">Turn a photo or scan of an old canal map into editable CAD lines, and export your drawing to every standard engineering format.</p>
+
+      <h3>Tracing an Old Map with GRAB Studio (4 Easy Steps)</h3>
+      <div class="grid-2">
+        <div class="mini-card"><strong>1. Load &amp; Preview lines</strong><p>Upload your scanned canal image and tap <code>Preview lines</code> to see which lines the auto-tracer detects.</p></div>
+        <div class="mini-card"><strong>2. GRAB · Extract</strong><p>Click <code>GRAB · Extract</code> to convert the detected strokes into real, editable vector lines.</p></div>
+        <div class="mini-card"><strong>3. Hide image &amp; check</strong><p>Toggle <code>Hide image</code> to inspect your clean CAD lines by themselves (or click <code>Remove</code> when finished).</p></div>
+        <div class="mini-card"><strong>4. Save Project first!</strong><p>Always click <code>Save Project</code> to download a reusable project file you can reopen anytime with <code>Open Project</code>.</p></div>
+      </div>
+
+      <h3>Pick the Right Export Format</h3>
+      <table>
+        <thead><tr><th>Button</th><th>File Type</th><th>Best Used For</th></tr></thead>
+        <tbody>
+          <tr><td><code>Save Project</code></td><td>Project file</td><td>Saving layers, colours, legend &amp; edits to continue later</td></tr>
+          <tr><td><code>Export DXF</code></td><td>AutoCAD DXF</td><td>Opening in AutoCAD, Civil 3D, or QGIS</td></tr>
+          <tr><td><code>Export SHP</code> / <code>KML</code></td><td>GIS / Google Earth</td><td>Viewing canal maps in QGIS or Google Earth</td></tr>
+          <tr><td><code>Print / PDF</code></td><td>Vector PDF / SVG</td><td>Official plotted sheets with arranged legend boxes</td></tr>
+          <tr><td><code>Import Excel (.xlsx/.csv)</code></td><td>Spreadsheet</td><td>Loading chainage tables into Chainage Map</td></tr>
+        </tbody>
+      </table>
+      <div class="callout ok">
+        <strong>Fun trick:</strong> Use <code>Export PNG</code> when you want a quick image to drop into WhatsApp, a slide deck, or a blog post.
+      </div>
+    </section>
+
+    <!-- CHAPTER 9 -->
+    <section class="chapter" data-title="Shortcuts & Blogger Embed">
+      <span class="chap-kicker">Chapter 9 · Publishing &amp; Help</span>
+      <h2>Keyboard Shortcuts &amp; Embedding on Your Blog</h2>
+      <p class="lead">Keep this book and the CivilCAD Lite app live on Cloudflare Pages or GitHub Pages and embed either one right into <strong>civilanache.blogspot.com</strong>.</p>
+
+      <table>
+        <thead>
+          <tr><th>Shortcut</th><th>Action</th><th>Shortcut</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>Undo last edit</td><td><kbd>E</kbd></td><td>Erase line tool</td></tr>
+          <tr><td><kbd>Shift</kbd> + Click</td><td>Multi-select polygons/lines</td><td><kbd>C</kbd></td><td>Cut line at point / chainage</td></tr>
+          <tr><td>Dbl-click corner</td><td>Delete polygon vertex</td><td><kbd>←</kbd> / <kbd>→</kbd></td><td>Turn pages in this book</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Oops! Fix Common Beginner Mistakes in 1 Second</h3>
+      <div class="oops-grid">
+        <div class="oops-card"><strong>"I zoomed out and lost my canal!"</strong>Click <code>Fit drawing</code> on the top toolbar to bring everything back to center.</div>
+        <div class="oops-card"><strong>"I accidentally deleted a polygon!"</strong>Press <kbd>Ctrl</kbd> + <kbd>Z</kbd> (or click <code>↶ Undo</code>) immediately — it comes right back.</div>
+        <div class="oops-card"><strong>"My line won't click or move!"</strong>Check if its layer is locked (🔒) in <strong>CAD layers</strong>, or right-click to return to <code>Select</code>.</div>
+        <div class="oops-card"><strong>"My tool keeps drawing extra lines!"</strong>Right-click on the canvas or turn <code>Keep tool: Off</code> so each draw returns to Select.</div>
+      </div>
+
+      <h3>Ready-to-Paste Blogger Embed Code (for this Learning Book)</h3>
+      <p style="font-size:13px;color:var(--muted)">Upload this file as <code>index.html</code> to GitHub Pages or Cloudflare Pages, replace <code>YOUR_BOOK_URL</code> below, and paste into a Blogger Page in <strong>HTML view (&lt;&gt;)</strong>:</p>
+      <div class="code-box" id="embedCodeBox">&lt;div style="width:100%;margin:0 auto;"&gt;
+  &lt;p style="margin:0 0 8px 0;text-align:right;"&gt;
+    &lt;a href="YOUR_BOOK_URL" target="_blank" rel="noopener"
+       style="display:inline-block;padding:6px 12px;background:#0070f3;color:#fff;text-decoration:none;border-radius:6px;font-family:Arial,sans-serif;font-size:13px;font-weight:600;"&gt;
+      Open Book Full Screen ↗
+    &lt;/a&gt;
+  &lt;/p&gt;
+  &lt;iframe src="YOUR_BOOK_URL"
+    title="CivilCAD Lite — Interactive Learning Book"
+    style="width:100%;height:88vh;min-height:680px;border:1px solid #d5e2f0;border-radius:10px;background:#fff;"
+    allow="fullscreen"&gt;
+  &lt;/iframe&gt;
+&lt;/div&gt;</div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn primary" id="copyEmbedBtn">Copy Blogger Embed Code</button>
+      </div>
+      <div class="callout warn" style="margin-top:14px">
+        <strong>Why host externally first?</strong> Blogger's theme CSS and editor rules can break large scripts. Hosting on <strong>GitHub Pages</strong> or <strong>Cloudflare Pages</strong> and embedding via <code>&lt;iframe&gt;</code> keeps your blog fast and lets you update the app or book without re-editing Blogger.
+      </div>
+    </section>
+
+    <footer class="book-nav">
+      <button type="button" class="btn" id="prevChapBtn">← Previous</button>
+      <span class="page-indicator" id="pageIndicator">1 of 8 · Welcome &amp; Quick Start</span>
+      <button type="button" class="btn primary" id="nextChapBtn">Next →</button>
+    </footer>
+  </main>
+</div>
+
+<div class="toast" id="toastEl"></div>
+
+<script>
+(function () {
+  const chapters = Array.from(document.querySelectorAll('.chapter'));
+  const tocList = document.getElementById('tocList');
+  const tocPanel = document.getElementById('tocPanel');
+  const progressFill = document.getElementById('progressFill');
+  const topProgPill = document.getElementById('topProgPill');
+  const pageIndicator = document.getElementById('pageIndicator');
+  const prevBtn = document.getElementById('prevChapBtn');
+  const nextBtn = document.getElementById('nextChapBtn');
+  const toastEl = document.getElementById('toastEl');
+
+  let cur = 0;
+  const visited = new Set([0]);
+
+  let toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  // Build Table of Contents
+  chapters.forEach((sec, idx) => {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toc-btn';
+    btn.dataset.idx = String(idx);
+    btn.innerHTML = `<span class="toc-num">${idx + 1}</span><span>${sec.dataset.title}</span>`;
+    btn.addEventListener('click', () => {
+      goTo(idx);
+      tocPanel.classList.remove('open');
+    });
+    li.appendChild(btn);
+    tocList.appendChild(li);
+  });
+
+  function goTo(idx) {
+    cur = Math.max(0, Math.min(chapters.length - 1, idx));
+    visited.add(cur);
+    chapters.forEach((sec, i) => sec.classList.toggle('active', i === cur));
+    Array.from(tocList.querySelectorAll('.toc-btn')).forEach((b, i) => {
+      b.classList.toggle('active', i === cur);
+      b.classList.toggle('done', visited.has(i) && i !== cur);
+    });
+    const pct = ((cur + 1) / chapters.length) * 100;
+    progressFill.style.width = `${pct}%`;
+    topProgPill.textContent = `Chapter ${cur + 1} / ${chapters.length}`;
+    pageIndicator.textContent = `${cur + 1} of ${chapters.length} · ${chapters[cur].dataset.title}`;
+    prevBtn.disabled = cur === 0;
+    nextBtn.textContent = cur === chapters.length - 1 ? 'Restart ↺' : 'Next →';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  prevBtn.addEventListener('click', () => goTo(cur - 1));
+  nextBtn.addEventListener('click', () => goTo(cur === chapters.length - 1 ? 0 : cur + 1));
+  document.getElementById('menuToggleBtn').addEventListener('click', () => tocPanel.classList.toggle('open'));
+
+  document.querySelectorAll('[data-jump]').forEach(el => {
+    el.addEventListener('click', () => goTo(Number(el.dataset.jump)));
+  });
+
+  document.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === 'ArrowRight' && cur < chapters.length - 1) goTo(cur + 1);
+    if (e.key === 'ArrowLeft' && cur > 0) goTo(cur - 1);
+  });
+
+  // ===== Chapter 1: Persistent Checklist =====
+  const chks = Array.from(document.querySelectorAll('#starterChecklist input[type="checkbox"]'));
+  const chkStatus = document.getElementById('checklistStatus');
+  function loadChecklist() {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem('cc_book_chk') || '{}') || {}; } catch (_) {}
+    chks.forEach(c => { c.checked = Boolean(saved[c.dataset.chk]); });
+    updateChecklistUI();
+  }
+  function updateChecklistUI() {
+    let done = 0;
+    const saved = {};
+    chks.forEach(c => {
+      saved[c.dataset.chk] = c.checked;
+      c.closest('.check-item').classList.toggle('checked', c.checked);
+      if (c.checked) done++;
+    });
+    chkStatus.textContent = `${done} of ${chks.length} quick-start steps checked off.`;
+    try { localStorage.setItem('cc_book_chk', JSON.stringify(saved)); } catch (_) {}
+  }
+  chks.forEach(c => c.addEventListener('change', updateChecklistUI));
+  loadChecklist();
+
+  // ===== Chapter 2: Scale Calculator =====
+  const gInp = document.getElementById('calcGroundM');
+  const sInp = document.getElementById('calcScaleDen');
+  const cRes = document.getElementById('calcResult');
+  function updateScaleCalc() {
+    const m = Number(gInp.value);
+    const n = Number(sInp.value);
+    if (!Number.isFinite(m) || !Number.isFinite(n) || m <= 0 || n <= 0) {
+      cRes.textContent = 'Enter positive numbers';
+      return;
+    }
+    const mm = (m * 1000) / n;
+    cRes.textContent = mm >= 100 ? `${(mm / 10).toFixed(2)} cm on paper` : `${mm.toFixed(2)} mm on paper`;
+  }
+  gInp.addEventListener('input', updateScaleCalc);
+  sInp.addEventListener('input', updateScaleCalc);
+  updateScaleCalc();
+
+  // ===== Chapter 3: Interactive Layer Stack Demo =====
+  const defaultLayers = [
+    { id: 'labels', name: 'Chainage Labels', color: '#0f2942', visible: true },
+    { id: 'canal', name: 'Canal Centerline', color: '#0070f3', visible: true },
+    { id: 'red', name: 'Cut Reach Fill', color: '#dc2626', visible: true },
+    { id: 'green', name: 'Embankment Zone', color: '#16a34a', visible: true }
+  ];
+  let demoLayers = defaultLayers.map(l => ({ ...l }));
+  const demoLayerList = document.getElementById('demoLayerList');
+  const demoLayerSvg = document.getElementById('demoLayerSvg');
+
+  function renderDemoLayers() {
+    demoLayerList.innerHTML = '';
+    demoLayers.forEach((l, i) => {
+      const row = document.createElement('div');
+      row.className = 'layer-row';
+      row.innerHTML = `
+        <div class="layer-left">
+          <span class="swatch" style="background:${l.color}"></span>
+          <span style="opacity:${l.visible ? 1 : 0.45}">${l.name}</span>
+        </div>
+        <div style="display:flex;gap:4px">
+          <button type="button" class="btn" style="padding:2px 6px" data-act="vis" data-i="${i}" title="Toggle visibility">${l.visible ? '👁' : '🚫'}</button>
+          <button type="button" class="btn" style="padding:2px 6px" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>▲</button>
+          <button type="button" class="btn" style="padding:2px 6px" data-act="dn" data-i="${i}" ${i === demoLayers.length - 1 ? 'disabled' : ''}>▼</button>
+        </div>
+      `;
+      demoLayerList.appendChild(row);
+    });
+
+    demoLayerList.querySelectorAll('button[data-act]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.dataset.i);
+        const act = btn.dataset.act;
+        if (act === 'vis') demoLayers[i].visible = !demoLayers[i].visible;
+        if (act === 'up' && i > 0) [demoLayers[i - 1], demoLayers[i]] = [demoLayers[i], demoLayers[i - 1]];
+        if (act === 'dn' && i < demoLayers.length - 1) [demoLayers[i + 1], demoLayers[i]] = [demoLayers[i], demoLayers[i + 1]];
+        renderDemoLayers();
+      });
+    });
+
+    // Render SVG bottom-to-top so index 0 (top row) is drawn last (in front)
+    let svgHtml = '<rect width="320" height="200" fill="#f9fbfe"/>';
+    for (let i = demoLayers.length - 1; i >= 0; i--) {
+      const l = demoLayers[i];
+      if (!l.visible) continue;
+      if (l.id === 'green') svgHtml += '<rect x="55" y="45" width="165" height="110" rx="6" fill="#16a34a" fill-opacity="0.88" stroke="#14532d" stroke-width="2"/>';
+      if (l.id === 'red') svgHtml += '<rect x="115" y="70" width="150" height="90" rx="6" fill="#dc2626" fill-opacity="0.88" stroke="#7f1d1d" stroke-width="2"/>';
+      if (l.id === 'canal') svgHtml += '<polyline points="20,175 130,105 295,30" fill="none" stroke="#0070f3" stroke-width="6" stroke-linecap="round"/>';
+      if (l.id === 'labels') svgHtml += '<g font-family="Arial" font-weight="700" font-size="14" fill="#0f2942"><rect x="112" y="88" width="96" height="26" rx="5" fill="#ffffff" stroke="#0f2942" stroke-width="1.5"/><text x="160" y="106" text-anchor="middle">CH 100+900</text></g>';
+    }
+    demoLayerSvg.innerHTML = svgHtml;
+  }
+  document.getElementById('resetLayersBtn').addEventListener('click', () => {
+    demoLayers = defaultLayers.map(l => ({ ...l }));
+    renderDemoLayers();
+  });
+  renderDemoLayers();
+
+  // ===== Chapter 4: Offset Loop Comparison Demo =====
+  let offMode = 'fixed';
+  const offSlider = document.getElementById('offDistSlider');
+  const offDistLabel = document.getElementById('offDistLabel');
+  const demoOffsetSvg = document.getElementById('demoOffsetSvg');
+  const canalPts = [
+    { x: 40, y: 205 },
+    { x: 145, y: 155 },
+    { x: 185, y: 132 },
+    { x: 205, y: 138 },
+    { x: 222, y: 146 },
+    { x: 238, y: 118 },
+    { x: 278, y: 74 },
+    { x: 375, y: 28 }
+  ];
+
+  function segInt(a, b, c, d) {
+    const rdx = b.x - a.x, rdy = b.y - a.y, sdx = d.x - c.x, sdy = d.y - c.y;
+    const rxs = rdx * sdy - rdy * sdx;
+    if (Math.abs(rxs) < 1e-8) return null;
+    const qpx = c.x - a.x, qpy = c.y - a.y;
+    const t = (qpx * sdy - qpy * sdx) / rxs;
+    const u = (qpx * rdy - qpy * rdx) / rxs;
+    return (t >= 0 && t <= 1 && u >= 0 && u <= 1) ? { t, u } : null;
+  }
+  function minDistPoly(p, poly) {
+    let best = Infinity;
+    for (let i = 0; i < poly.length - 1; i++) {
+      const a = poly[i], b = poly[i + 1];
+      const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+      const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+      best = Math.min(best, Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy)));
+    }
+    return best;
+  }
+  function naiveOffset(pts, d) {
+    const segs = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const dx = pts[i + 1].x - pts[i].x, dy = pts[i + 1].y - pts[i].y;
+      const len = Math.hypot(dx, dy) || 1;
+      segs.push({ nx: dy / len, ny: -dx / len });
+    }
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const n1 = i > 0 ? segs[i - 1] : null;
+      const n2 = i < segs.length ? segs[i] : null;
+      if (!n1) out.push({ x: pts[i].x + n2.nx * d, y: pts[i].y + n2.ny * d });
+      else if (!n2) out.push({ x: pts[i].x + n1.nx * d, y: pts[i].y + n1.ny * d });
+      else {
+        let bx = n1.nx + n2.nx, by = n1.ny + n2.ny;
+        const bl = Math.hypot(bx, by) || 1; bx /= bl; by /= bl;
+        const denom = bx * n1.nx + by * n1.ny;
+        const ml = Math.min(d * 2.5, Math.abs(denom) > 1e-6 ? d / denom : d);
+        out.push({ x: pts[i].x + bx * ml, y: pts[i].y + by * ml });
+      }
+    }
+    return out;
+  }
+  function cleanOffset(pts, d) {
+    const segs = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+      const nx = dy / len, ny = -dx / len;
+      segs.push({ a, b, ux: dx / len, uy: dy / len, nx, ny, oa: { x: a.x + nx * d, y: a.y + ny * d }, ob: { x: b.x + nx * d, y: b.y + ny * d } });
+    }
+    const raw = [segs[0].oa];
+    for (let i = 0; i < segs.length - 1; i++) {
+      const s1 = segs[i], s2 = segs[i + 1];
+      const cross = s1.ux * s2.uy - s1.uy * s2.ux;
+      if (cross < 0) { raw.push(s1.ob, s2.oa); }
+      else {
+        const a1 = Math.atan2(s1.ny, s1.nx), a2 = Math.atan2(s2.ny, s2.nx);
+        let da = a2 - a1; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+        const steps = Math.min(8, Math.max(2, Math.ceil(Math.abs(da) / 0.35)));
+        for (let k = 0; k <= steps; k++) {
+          const ang = a1 + da * (k / steps);
+          raw.push({ x: s1.b.x + Math.cos(ang) * d, y: s1.b.y + Math.sin(ang) * d });
+        }
+      }
+    }
+    raw.push(segs[segs.length - 1].ob);
+    const rs = [];
+    for (let i = 0; i < raw.length - 1; i++) rs.push({ a: raw[i], b: raw[i + 1], sp: [0, 1] });
+    for (let i = 0; i < rs.length; i++) {
+      for (let j = i + 2; j < rs.length; j++) {
+        const h = segInt(rs[i].a, rs[i].b, rs[j].a, rs[j].b);
+        if (h) { rs[i].sp.push(h.t); rs[j].sp.push(h.u); }
+      }
+    }
+    const kept = [];
+    for (const s of rs) {
+      const ts = [...new Set(s.sp.sort((a, b) => a - b))];
+      for (let i = 0; i < ts.length - 1; i++) {
+        const p0 = { x: s.a.x + ts[i] * (s.b.x - s.a.x), y: s.a.y + ts[i] * (s.b.y - s.a.y) };
+        const p1 = { x: s.a.x + ts[i + 1] * (s.b.x - s.a.x), y: s.a.y + ts[i + 1] * (s.b.y - s.a.y) };
+        const mid = { x: (p0.x + p1.x) * 0.5, y: (p0.y + p1.y) * 0.5 };
+        if (minDistPoly(mid, pts) >= d * 0.99) kept.push({ a: p0, b: p1 });
+      }
+    }
+    if (!kept.length) return raw;
+    let out = [kept[0].a, kept[0].b];
+    for (let i = 1; i < kept.length; i++) {
+      const last = out[out.length - 1];
+      if (Math.hypot(kept[i].a.x - last.x, kept[i].a.y - last.y) > 0.2) out.push(kept[i].a);
+      out.push(kept[i].b);
+    }
+    let ch = true, g = 0;
+    while (ch && g++ < 10) {
+      ch = false;
+      for (let i = 0; i < out.length - 1; i++) {
+        for (let j = out.length - 2; j >= i + 2; j--) {
+          const h = segInt(out[i], out[i + 1], out[j], out[j + 1]);
+          if (h) {
+            out = out.slice(0, i + 1).concat([{ x: out[i].x + h.t * (out[i + 1].x - out[i].x), y: out[i].y + h.t * (out[i + 1].y - out[i].y) }], out.slice(j + 1));
+            ch = true; break;
+          }
+        }
+        if (ch) break;
+      }
+    }
+    return out;
+  }
+
+  function renderOffsetDemo() {
+    const d = Number(offSlider.value);
+    offDistLabel.textContent = d;
+    const offPts = offMode === 'fixed' ? cleanOffset(canalPts, d) : naiveOffset(canalPts, d);
+    const fmt = arr => arr.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    const strokeCol = offMode === 'fixed' ? '#16a34a' : '#dc2626';
+    const note = offMode === 'fixed'
+      ? `Loop-free offset (${d} m): uniform clearance, zero crossings`
+      : `Naive miter (${d} m): self-intersects at sharp bend`;
+    demoOffsetSvg.innerHTML = `
+      <rect width="420" height="230" fill="#fbfdff"/>
+      <polyline points="${fmt(canalPts)}" fill="none" stroke="#0070f3" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <polyline points="${fmt(offPts)}" fill="none" stroke="${strokeCol}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+      <text x="14" y="22" font-family="Arial" font-size="11.5" font-weight="700" fill="${strokeCol}">${note}</text>
+      <text x="14" y="38" font-family="Arial" font-size="10.5" fill="#52647a">Blue = Canal reference line · ${offMode === 'fixed' ? 'Green' : 'Red'} = Calculated offset</text>
+    `;
+  }
+  document.getElementById('offModeFixed').addEventListener('click', () => {
+    offMode = 'fixed';
+    document.getElementById('offModeFixed').classList.add('active-mode');
+    document.getElementById('offModeNaive').classList.remove('active-mode');
+    renderOffsetDemo();
+  });
+  document.getElementById('offModeNaive').addEventListener('click', () => {
+    offMode = 'naive';
+    document.getElementById('offModeNaive').classList.add('active-mode');
+    document.getElementById('offModeFixed').classList.remove('active-mode');
+    renderOffsetDemo();
+  });
+  offSlider.addEventListener('input', renderOffsetDemo);
+  renderOffsetDemo();
+
+  // ===== Chapter 5: Polygon Overlap Sandbox =====
+  let pbState = 'initial';
+  let pbPreview = true;
+  const demoPolySvg = document.getElementById('demoPolySvg');
+  const pbCaption = document.getElementById('pbCaption');
+  const demoOvCount = document.getElementById('demoOvCount');
+  const pbPreviewBtn = document.getElementById('pbPreviewBtn');
+
+  function renderPolyDemo() {
+    const hatchDef = `<defs><pattern id="bkHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="rgba(255,107,0,0.22)"/><line x1="0" y1="0" x2="0" y2="8" stroke="#ff5500" stroke-width="2.2"/>
+    </pattern></defs>`;
+    // A = red left-upper rect (75..235, 35..145), B = green right-lower rect (165..345, 85..175), overlap = (165..235, 85..145)
+    let body = '<rect width="420" height="210" fill="#fbfdff"/>';
+    let hasOv = false;
+    if (pbState === 'initial') {
+      body += '<rect x="75" y="35" width="160" height="110" fill="#dc2626" fill-opacity="0.72" stroke="#991b1b" stroke-width="2"/>';
+      body += '<rect x="165" y="85" width="180" height="90" fill="#16a34a" fill-opacity="0.72" stroke="#166534" stroke-width="2"/>';
+      hasOv = true;
+      pbCaption.textContent = 'Original state: Red and Green polygons overlap at the canal bend (orange hatch).';
+    } else if (pbState === 'merge') {
+      body += '<path d="M75,35 H235 V85 H345 V175 H165 V145 H75 Z" fill="#dc2626" fill-opacity="0.82" stroke="#0f2942" stroke-width="2.5"/>';
+      pbCaption.textContent = 'Merge (Union): Both polygons combined into one seamless polygon with the internal seam dissolved.';
+    } else if (pbState === 'split') {
+      body += '<path d="M75,35 H235 V85 H165 V145 H75 Z" fill="#dc2626" fill-opacity="0.78" stroke="#7f1d1d" stroke-width="2"/>';
+      body += '<path d="M235,85 H345 V175 H165 V145 H235 Z" fill="#16a34a" fill-opacity="0.78" stroke="#14532d" stroke-width="2"/>';
+      body += '<rect x="165" y="85" width="70" height="60" fill="#f59e0b" fill-opacity="0.85" stroke="#9a3412" stroke-width="2.2" stroke-dasharray="4 2"/>';
+      pbCaption.textContent = 'Split at overlap: Separated into 3 clean non-overlapping polygons (Outer Red, Outer Green, and Intersection).';
+    } else if (pbState === 'trim') {
+      body += '<path d="M75,35 H235 V85 H165 V145 H75 Z" fill="#dc2626" fill-opacity="0.82" stroke="#7f1d1d" stroke-width="2"/>';
+      body += '<rect x="165" y="85" width="180" height="90" fill="#16a34a" fill-opacity="0.85" stroke="#14532d" stroke-width="2.2"/>';
+      pbCaption.textContent = 'Trim bottom: Green (top) stayed intact; Red (bottom) was cleanly trimmed along the intersection.';
+    } else if (pbState === 'keep') {
+      body += '<rect x="165" y="85" width="70" height="60" fill="#16a34a" fill-opacity="0.88" stroke="#0f2942" stroke-width="2.5"/>';
+      pbCaption.textContent = 'Keep overlap only: Removed both outer parts and kept only the shared intersection region.';
+    } else if (pbState === 'delov') {
+      body += '<path d="M75,35 H235 V85 H165 V145 H75 Z" fill="#dc2626" fill-opacity="0.82" stroke="#7f1d1d" stroke-width="2"/>';
+      body += '<path d="M235,85 H345 V175 H165 V145 H235 Z" fill="#16a34a" fill-opacity="0.82" stroke="#14532d" stroke-width="2"/>';
+      pbCaption.textContent = 'Delete overlap: Erased the shared intersection area cleanly from both polygons.';
+    }
+    if (hasOv && pbPreview) {
+      body += '<rect x="165" y="85" width="70" height="60" fill="url(#bkHatch)" stroke="#ff5500" stroke-width="2.4" stroke-dasharray="5 3"/>';
+    }
+    demoOvCount.textContent = hasOv ? '1 overlap preview' : '0 overlaps';
+    demoOvCount.style.background = hasOv ? '#ffedd5' : '#e8eef6';
+    demoOvCount.style.color = hasOv ? '#9a3412' : '#4a5d75';
+    pbPreviewBtn.textContent = `Preview overlap: ${pbPreview ? 'On' : 'Off'}`;
+    demoPolySvg.innerHTML = hatchDef + body;
+  }
+  pbPreviewBtn.addEventListener('click', () => { pbPreview = !pbPreview; renderPolyDemo(); });
+  document.getElementById('pbMergeBtn').addEventListener('click', () => { pbState = 'merge'; renderPolyDemo(); });
+  document.getElementById('pbSplitBtn').addEventListener('click', () => { pbState = 'split'; renderPolyDemo(); });
+  document.getElementById('pbTrimBtn').addEventListener('click', () => { pbState = 'trim'; renderPolyDemo(); });
+  document.getElementById('pbKeepBtn').addEventListener('click', () => { pbState = 'keep'; renderPolyDemo(); });
+  document.getElementById('pbDelOvBtn').addEventListener('click', () => { pbState = 'delov'; renderPolyDemo(); });
+  document.getElementById('pbResetBtn').addEventListener('click', () => { pbState = 'initial'; pbPreview = true; renderPolyDemo(); });
+  renderPolyDemo();
+
+  // ===== Chapter 6: Chainage Label Mode Demo =====
+  let chMode = 'avoid';
+  const chSvg = document.getElementById('demoChainageSvg');
+  const stations = [
+    { x: 105, txt: '100+900' },
+    { x: 132, txt: '100+930.3' },
+    { x: 150, txt: '100+955.2' },
+    { x: 168, txt: '100+965.7' },
+    { x: 192, txt: '100+978' },
+    { x: 255, txt: '101+009' },
+    { x: 315, txt: '101+046' },
+    { x: 365, txt: '101+134.6' }
+  ];
+  function renderChainageDemo() {
+    let s = `<rect width="460" height="190" fill="#fbfdff"/>
+      <rect x="20" y="72" width="420" height="32" fill="#0070f3" rx="3"/>
+      <rect x="115" y="72" width="60" height="32" fill="#dc2626"/>
+      <rect x="220" y="72" width="42" height="32" fill="#dc2626"/>`;
+    stations.forEach((st, i) => {
+      s += `<line x1="${st.x}" y1="104" x2="${st.x}" y2="112" stroke="#0f2942" stroke-width="1.4"/>`;
+      if (chMode === 'standard') {
+        s += `<text x="${st.x}" y="128" font-family="Arial" font-size="10.5" font-weight="700" fill="#0f2942" text-anchor="middle">${st.txt}</text>`;
+      } else if (chMode === 'avoid') {
+        const lx = 55 + i * 50;
+        s += `<polyline points="${st.x},112 ${st.x},126 ${lx},142" fill="none" stroke="#64748b" stroke-width="0.9"/>`;
+        s += `<text x="${lx}" y="156" font-family="Arial" font-size="10" font-weight="700" fill="#0f2942" text-anchor="middle">${st.txt}</text>`;
+      } else if (chMode === 'stagger') {
+        const y = i % 2 === 0 ? 128 : 154;
+        s += `<line x1="${st.x}" y1="112" x2="${st.x}" y2="${y - 10}" stroke="#94a3b8" stroke-width="0.9"/>`;
+        s += `<text x="${st.x}" y="${y}" font-family="Arial" font-size="10" font-weight="700" fill="#0f2942" text-anchor="middle">${st.txt}</text>`;
+      } else if (chMode === 'bothSides') {
+        const top = i % 2 === 1;
+        const y = top ? 54 : 132;
+        if (top) s += `<line x1="${st.x}" y1="62" x2="${st.x}" y2="72" stroke="#0f2942" stroke-width="1.2"/>`;
+        s += `<text x="${st.x}" y="${y}" font-family="Arial" font-size="10" font-weight="700" fill="#0f2942" text-anchor="middle">${st.txt}</text>`;
+      } else if (chMode === 'along') {
+        const tx = 58 + i * 48;
+        s += `<text x="${tx}" y="60" font-family="Arial" font-size="9.5" font-weight="700" fill="#0f2942" transform="rotate(-18 ${tx} 60)" text-anchor="middle">${st.txt}</text>`;
+      }
+    });
+    chSvg.innerHTML = s;
+  }
+  document.querySelectorAll('#chModeBtns button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chMode = btn.dataset.chmode;
+      document.querySelectorAll('#chModeBtns button').forEach(b => b.classList.toggle('active-mode', b === btn));
+      renderChainageDemo();
+    });
+  });
+  renderChainageDemo();
+
+  // ===== Chapter 7: Interactive Quiz =====
+  const quizQs = Array.from(document.querySelectorAll('.quiz-q'));
+  const quizScoreBox = document.getElementById('quizScoreBox');
+  const quizState = new Map();
+  quizQs.forEach((qEl, qi) => {
+    const ans = Number(qEl.dataset.ans);
+    const msg = qEl.querySelector('.quiz-msg');
+    qEl.querySelectorAll('.quiz-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        const pick = Number(opt.dataset.idx);
+        qEl.querySelectorAll('.quiz-opt').forEach(b => b.classList.remove('correct', 'wrong'));
+        if (pick === ans) {
+          opt.classList.add('correct');
+          msg.textContent = 'Correct!';
+          quizState.set(qi, true);
+        } else {
+          opt.classList.add('wrong');
+          msg.textContent = 'Not quite — try another option.';
+          quizState.set(qi, false);
+        }
+        const correctCount = Array.from(quizState.values()).filter(Boolean).length;
+        quizScoreBox.textContent = `Score: ${correctCount} / ${quizQs.length}${correctCount === quizQs.length ? ' — Great job!' : ''}`;
+      });
+    });
+  });
+
+  // ===== Chapter 8: Copy Blogger Embed Code =====
+  document.getElementById('copyEmbedBtn').addEventListener('click', () => {
+    const txt = document.getElementById('embedCodeBox').textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => toast('Embed code copied!')).catch(() => fallbackCopy(txt));
+    } else {
+      fallbackCopy(txt);
+    }
+  });
+  function fallbackCopy(txt) {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); toast('Embed code copied!'); }
+    catch (_) { toast('Select and copy manually from the box above.'); }
+    document.body.removeChild(ta);
+  }
+
+  // ===== Explorer Badges =====
+  const badgePill = document.getElementById('badgePill');
+  const earnedBadges = new Set();
+  function earnBadge(key, label) {
+    if (earnedBadges.has(key)) return;
+    earnedBadges.add(key);
+    badgePill.textContent = `⭐ ${earnedBadges.size} / 5 Badges`;
+    toast(`Badge unlocked: ${label}!`);
+  }
+
+  // ===== Chapter 1: Tiny Toggles Playground =====
+  const togState = { grid: true, snap: false, keep: false, lwt: false };
+  const togInfo = {
+    grid: 'Shows faint background drafting squares so lines stay aligned while drawing.',
+    snap: 'Magnetically pulls your cursor onto nearby line ends & polygon corners for exact joins.',
+    keep: 'Keeps the same drawing tool active so you can draw many lines in a row without re-clicking.',
+    lwt: 'Line Weight toggle — shows true thick vs thin plotted line widths right on screen.',
+    fit: 'Centers and zooms the canvas so your entire canal drawing fits perfectly on screen.',
+    undo: 'Reverses your last action immediately (same as pressing Ctrl+Z).'
+  };
+  const miniTogSvg = document.getElementById('miniTogSvg');
+  const miniTogDesc = document.getElementById('miniTogDesc');
+  function renderMiniTogSvg() {
+    let s = '<rect width="420" height="110" fill="#ffffff"/>';
+    if (togState.grid) {
+      s += '<defs><pattern id="mtGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0L0 0 0 20" fill="none" stroke="#e2ebf5" stroke-width="1"/></pattern></defs>';
+      s += '<rect width="420" height="110" fill="url(#mtGrid)"/>';
+    }
+    const sw = togState.lwt ? 5 : 2;
+    s += `<polyline points="35,82 145,42 255,68 380,28" fill="none" stroke="#0070f3" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (togState.snap) {
+      [[35,82],[145,42],[255,68],[380,28]].forEach(([x,y]) => {
+        s += `<circle cx="${x}" cy="${y}" r="5" fill="none" stroke="#ff6b00" stroke-width="2"/>`;
+      });
+    }
+    if (togState.keep) {
+      s += '<text x="12" y="18" font-family="Arial" font-size="11" font-weight="700" fill="#16a34a">Keep tool: ON (ready for next line)</text>';
+    }
+    miniTogSvg.innerHTML = s;
+  }
+  document.querySelectorAll('#miniToggleBar button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.tog;
+      if (k === 'grid' || k === 'snap' || k === 'keep' || k === 'lwt') {
+        togState[k] = !togState[k];
+        btn.classList.toggle('on', togState[k]);
+        const name = k === 'lwt' ? 'LWT' : (k === 'keep' ? 'Keep tool' : (k === 'grid' ? 'Grid' : 'Snap'));
+        btn.textContent = `${name}: ${togState[k] ? 'On' : 'Off'}`;
+        miniTogDesc.textContent = `${name}: ${togState[k] ? 'On' : 'Off'} — ${togInfo[k]}`;
+      } else {
+        miniTogDesc.textContent = `${btn.textContent} — ${togInfo[k]}`;
+      }
+      renderMiniTogSvg();
+      earnBadge('toggles', 'Button Explorer');
+    });
+  });
+  renderMiniTogSvg();
+
+  // ===== Chapter 2: Find the Button Mini-Game =====
+  const mgQuestions = [
+    { q: '1. You zoomed way out and lost your canal drawing. Which button brings it back?', ans: 'fit', ok: 'Yes! Fit drawing frames your whole map instantly.' },
+    { q: '2. You want two line endpoints to join with zero tiny gap. Turn on:', ans: 'snap', ok: 'Spot on! Snap pulls ends together accurately.' },
+    { q: '3. You want to split a canal line at an exact chainage value. Which tool?', ans: 'cut', ok: 'Nice! Cut line (C) splits at a point or exact chainage.' },
+    { q: '4. You need to draw 15 straight lines in a row without re-picking the tool:', ans: 'keep', ok: 'Right! Keep tool keeps your active tool turned on.' }
+  ];
+  let mgIdx = 0;
+  let mgSolved = 0;
+  const mgPrompt = document.getElementById('mgPrompt');
+  const mgMsg = document.getElementById('mgMsg');
+  const mgScore = document.getElementById('mgScore');
+  function showMg() {
+    if (mgIdx >= mgQuestions.length) {
+      mgPrompt.textContent = 'All 4 challenges solved! You are ready to draw like a pro.';
+      mgMsg.textContent = 'Click any button to play again.';
+      return;
+    }
+    mgPrompt.textContent = mgQuestions[mgIdx].q;
+  }
+  document.querySelectorAll('#mgBtns button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (mgIdx >= mgQuestions.length) {
+        mgIdx = 0; mgSolved = 0; mgScore.textContent = '0 / 4 solved'; showMg(); return;
+      }
+      const curQ = mgQuestions[mgIdx];
+      if (btn.dataset.mg === curQ.ans) {
+        mgSolved++;
+        mgScore.textContent = `${mgSolved} / 4 solved`;
+        mgMsg.textContent = curQ.ok;
+        mgMsg.style.color = '#16a34a';
+        mgIdx++;
+        if (mgIdx >= mgQuestions.length) earnBadge('minigame', 'Quick-Click Pro');
+        setTimeout(showMg, 650);
+      } else {
+        mgMsg.textContent = 'Close — try another button!';
+        mgMsg.style.color = '#dc2626';
+      }
+    });
+  });
+  showMg();
+
+  // Hook badges to existing interactive labs
+  document.getElementById('demoLayerList').addEventListener('click', () => earnBadge('layers', 'Layer Master'));
+  document.getElementById('offDistSlider').addEventListener('input', () => earnBadge('offset', 'Bend Fixer'));
+  document.getElementById('pbMergeBtn').addEventListener('click', () => earnBadge('poly', 'Polygon Pro'));
+  document.getElementById('pbSplitBtn').addEventListener('click', () => earnBadge('poly', 'Polygon Pro'));
+
+  goTo(0);
+})();
+</script>
+</body>
+</html>
